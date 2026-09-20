@@ -1,0 +1,93 @@
+# ghdash-tui
+
+A terminal UI that shows an interactive status dashboard for **the current git
+worktree's open PR** on GitHub — the PR feed (comments + reviews + review
+threads), Actions/workflow status (with annotations), and merge blockers.
+
+Built with [`@opentui/solid`](https://github.com/anomalyco/opentui). Layout,
+styling, and interaction model are adapted from `tilt-tui`.
+
+## Requirements
+
+- [bun](https://bun.sh)
+- A GitHub token: `GITHUB_TOKEN`/`GH_TOKEN`, or an authenticated `gh` CLI
+  (the app falls back to `gh auth token`). Scopes: `repo`, `read:org`, `workflow`.
+
+## Running
+
+```
+bun install
+cd /path/to/a/repo/with/an/open/pr/on/the/current/branch
+bun run --conditions=browser --preload @opentui/solid/preload /path/to/ghdash-tui/src/index.tsx
+```
+
+Or, from inside this project during development, `bun dev` (resolves the PR from
+the current working directory's git repo + branch).
+
+### Targeting a specific PR
+
+By default the app shows the PR for the current worktree's branch — open,
+merged, or closed. Merged/closed PRs are labeled in the header and the
+Mergeability view; a PR in the repository merge queue shows its queue state and
+position. Pass a PR explicitly as the first argument:
+
+```
+ghdash-tui 14354                                  # PR #14354 in the current repo
+ghdash-tui example-org/example-app#14354                   # fully qualified — no git repo needed
+ghdash-tui https://github.com/example-org/example-app/pull/14354
+```
+
+A bare number still uses the current worktree's `origin` to resolve owner/repo;
+the `owner/repo#number` and URL forms work from anywhere.
+
+### Flags
+
+- `--poll <ms>` — poll interval (default 15000, or `pollIntervalMs` from config).
+
+## Compiling a binary
+
+Compile a standalone binary for the current platform:
+
+```
+bun run build:binary:single
+# → ./dist/ghdash-tui-<os>-<arch>/bin/ghdash-tui
+```
+
+`bun run build:binary` cross-compiles for all supported targets
+(linux/darwin × arm64/x64). Set `GHDASH_TUI_BUILD_VERSION` to override the
+embedded version without bumping `package.json`.
+
+## Keys
+
+- `Tab` switch pane · `j/k` `g/G` navigate · `Enter` select section
+- `o` open PR in browser · `r` refresh · `:` command palette · `?` help
+- `Ctrl+E` toggle sidebar · `q` / `Ctrl+C` quit
+
+## Configuration
+
+Loads user settings from `~/.config/ghdash-tui/config.json`:
+
+```json
+{
+  "theme": "default",
+  "pollIntervalMs": 15000,
+  "githubToken": "ghp_…"
+}
+```
+
+Themes: `default`, `terminal`, `mono`, `tokyo-night`.
+
+## Merging
+
+When the PR is open and all requirements in the **Mergeability** view are met, a
+**Merge PR — add to merge queue** command appears in the command palette (`:`).
+Selecting it asks for confirmation, then adds the PR to the repository's merge
+queue (the equivalent of GitHub's "Merge when ready" button). The repository
+must have a merge queue configured on the base branch.
+
+## Limitations (v1)
+
+- Read-only (no inline replies / approve / merge yet).
+- Same-repo PRs only — cross-fork PRs (where the head branch lives in a fork)
+  are not yet resolved.
+# ghdash-tui

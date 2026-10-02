@@ -3,29 +3,31 @@ import { parsePrSpec } from "./pr-spec";
 
 describe("parsePrSpec", () => {
   test("full https url", () => {
-    expect(parsePrSpec("https://github.com/example-org/example-app/pull/14354")).toEqual(
-      { owner: "example-org", repo: "example-app", number: 14354 },
-    );
+    expect(
+      parsePrSpec("https://github.com/octocat/hello-world/pull/14354"),
+    ).toEqual({ owner: "octocat", repo: "hello-world", number: 14354 });
   });
 
   test("url with trailing path/fragment", () => {
     expect(
-      parsePrSpec("https://github.com/example-org/example-app/pull/14354/files#foo"),
-    ).toEqual({ owner: "example-org", repo: "example-app", number: 14354 });
+      parsePrSpec(
+        "https://github.com/octocat/hello-world/pull/14354/files#foo",
+      ),
+    ).toEqual({ owner: "octocat", repo: "hello-world", number: 14354 });
   });
 
   test("host without scheme", () => {
-    expect(parsePrSpec("github.com/example-org/example-app/pull/7")).toEqual({
-      owner: "example-org",
-      repo: "example-app",
+    expect(parsePrSpec("github.com/octocat/hello-world/pull/7")).toEqual({
+      owner: "octocat",
+      repo: "hello-world",
       number: 7,
     });
   });
 
   test("owner/repo#number", () => {
-    expect(parsePrSpec("example-org/example-app#14354")).toEqual({
-      owner: "example-org",
-      repo: "example-app",
+    expect(parsePrSpec("octocat/hello-world#14354")).toEqual({
+      owner: "octocat",
+      repo: "hello-world",
       number: 14354,
     });
   });
@@ -45,6 +47,6 @@ describe("parsePrSpec", () => {
   test("returns null for junk", () => {
     expect(parsePrSpec("not-a-pr")).toBeNull();
     expect(parsePrSpec("")).toBeNull();
-    expect(parsePrSpec("example-org/example-app")).toBeNull();
+    expect(parsePrSpec("octocat/hello-world")).toBeNull();
   });
 });

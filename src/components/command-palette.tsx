@@ -10,7 +10,7 @@ import { Modal } from "./modal/modal";
 import { ModalHeader } from "./modal/modal-header";
 import { ModalFilterInput } from "./modal/modal-filter-input";
 import { useGithub } from "../context/github";
-import { canMerge } from "@/github/status-utils";
+import { mergeMode, mergeModeLabel } from "@/github/merge";
 import { useReachableBindings, type Command } from "../keyboard/keymap-utils";
 import { Commands } from "../commands";
 import { truncate } from "../utils/truncate";
@@ -37,14 +37,15 @@ export function CommandPalette(props: CommandPaletteProps) {
   let scrollRef: ScrollBoxRenderable | undefined;
 
   // Options derived from the keymap: app-level bindings plus the active pane's,
-  // plus contextual PR actions (e.g. merge, only when the PR is ready).
+  // plus contextual PR actions (e.g. merge, worded for the mode it will run).
   const options = createMemo(() => {
     const result: PaletteOption[] = [];
     const seen = new Set<Command>();
 
-    if (canMerge(state.pr, state.mergeBlockers)) {
+    const mode = mergeMode(state.pr, state.mergeBlockers);
+    if (mode) {
       result.push({
-        title: "Merge PR — add to merge queue",
+        title: `Merge PR — ${mergeModeLabel(mode)}`,
         value: `command:${Commands.MERGE_PR}`,
         description: `#${state.pr!.number}`,
         category: "PR Actions",

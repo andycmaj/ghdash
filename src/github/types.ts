@@ -158,6 +158,16 @@ export interface MergeQueueEntry {
   estimatedTimeToMerge?: number;
 }
 
+export type MergeMethod = "MERGE" | "SQUASH" | "REBASE";
+
+// Auto-merge ("merge when ready") is on: GitHub merges, or enqueues on repos
+// with a merge queue, once the PR's requirements pass.
+export interface AutoMergeRequest {
+  enabledAt?: string;
+  enabledBy?: string;
+  mergeMethod?: MergeMethod;
+}
+
 // One row of the base branch's merge queue, as shown in the Merge queue section.
 export interface MergeQueueItem {
   id: string;
@@ -239,6 +249,9 @@ export interface PullRequest {
   // Reviewers still pending (empty once every requested reviewer has responded).
   reviewRequests: ReviewRequest[];
   mergeQueue: MergeQueueEntry | null;
+  autoMerge: AutoMergeRequest | null;
+  // The repo's default merge method for the viewer; auto-merge needs one.
+  defaultMergeMethod: MergeMethod | null;
   createdAt: string;
   updatedAt: string;
 }

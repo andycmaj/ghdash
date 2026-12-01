@@ -400,3 +400,32 @@ describe("GithubClient check contexts (ghdash#7)", () => {
     // octokit's throttler spaces GraphQL requests a second apart.
   }, 15_000);
 });
+
+describe("GithubClient.enableAutoMerge", () => {
+  test("sends enablePullRequestAutoMerge with the merge method", async () => {
+    const bodies: string[] = [];
+    const impl = async (_url: unknown, init?: { body?: unknown }) => {
+      bodies.push(String(init?.body));
+      return json(200, {
+        data: {
+          enablePullRequestAutoMerge: {
+            pullRequest: { id: "PR_1", autoMergeRequest: { enabledAt: "x" } },
+          },
+        },
+      });
+    };
+    const client = new GithubClient({
+      tokenOverride: "t",
+      fetch: Object.assign(impl, { preconnect: fetch.preconnect }),
+    });
+
+    await client.enableAutoMerge("PR_1", "SQUASH");
+
+    expect(bodies).toHaveLength(1);
+    const sent: unknown = JSON.parse(bodies[0] ?? "");
+    expect(bodies[0]).toContain("enablePullRequestAutoMerge");
+    expect(sent).toMatchObject({
+      variables: { id: "PR_1", mergeMethod: "SQUASH" },
+    });
+  });
+});

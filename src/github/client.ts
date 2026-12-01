@@ -14,6 +14,7 @@ import {
   type FeedItem,
   type Label,
   type Mergeable,
+  type MergeMethod,
   type MergeQueueItem,
   type PRDashboard,
   type PrListItem,
@@ -41,6 +42,7 @@ import {
 import { oneOf } from "@/utils/guards";
 
 const MERGEABLE: readonly Mergeable[] = ["MERGEABLE", "CONFLICTING", "UNKNOWN"];
+const MERGE_METHODS: readonly MergeMethod[] = ["MERGE", "SQUASH", "REBASE"];
 const REVIEW_DECISIONS: readonly NonNullable<ReviewDecision>[] = [
   "APPROVED",
   "CHANGES_REQUESTED",
@@ -209,6 +211,12 @@ const PR_FIELDS = `
     refUpdateRule { requiredApprovingReviewCount }
   }
   ${MERGE_QUEUE_ENTRY}
+  autoMergeRequest {
+    enabledAt
+    mergeMethod
+    enabledBy { login }
+  }
+  repository { viewerDefaultMergeMethod }
   headRefName
   baseRefName
   author { login __typename }
@@ -279,6 +287,15 @@ const ENQUEUE_MUTATION = `
 mutation Enqueue($id: ID!) {
   enqueuePullRequest(input: { pullRequestId: $id }) {
     mergeQueueEntry { id state position }
+  }
+}`;
+
+// GitHub's "Merge when ready" for a PR whose requirements haven't passed yet.
+// On repos with a merge queue it enqueues once ready instead of merging.
+const ENABLE_AUTO_MERGE_MUTATION = `
+mutation EnableAutoMerge($id: ID!, $mergeMethod: PullRequestMergeMethod) {
+  enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: $mergeMethod }) {
+    pullRequest { id autoMergeRequest { enabledAt } }
   }
 }`;
 
@@ -495,6 +512,19 @@ export class GithubClient {
   async enqueuePr(prNodeId: string): Promise<void> {
     const octokit = await this.getOctokit();
     await octokit.graphql(ENQUEUE_MUTATION, { id: prNodeId });
+  }
+
+  // Turn on auto-merge. GitHub refuses this for a PR that is already
+  // mergeable ("clean status"), which is why callers pick enqueue instead then.
+  async enableAutoMerge(
+    prNodeId: string,
+    mergeMethod: MergeMethod | null,
+  ): Promise<void> {
+    const octokit = await this.getOctokit();
+    await octokit.graphql(ENABLE_AUTO_MERGE_MUTATION, {
+      id: prNodeId,
+      mergeMethod,
+    });
   }
 
   // Update a PR's title and/or body. Only the provided fields are sent.
@@ -730,6 +760,17 @@ export class GithubClient {
               node.mergeQueueEntry.estimatedTimeToMerge ?? undefined,
           }
         : null,
+      autoMerge: node.autoMergeRequest
+        ? {
+            enabledAt: node.autoMergeRequest.enabledAt ?? undefined,
+            enabledBy: node.autoMergeRequest.enabledBy?.login ?? undefined,
+            mergeMethod:
+              oneOf(MERGE_METHODS, node.autoMergeRequest.mergeMethod) ??
+              undefined,
+          }
+        : null,
+      defaultMergeMethod:
+        oneOf(MERGE_METHODS, node.repository?.viewerDefaultMergeMethod) ?? null,
       createdAt: node.createdAt,
       updatedAt: node.updatedAt,
     };
@@ -1124,6 +1165,12 @@ interface PRNode {
     refUpdateRule?: { requiredApprovingReviewCount?: number | null } | null;
   } | null;
   mergeQueueEntry?: GqlMergeQueueEntry | null;
+  autoMergeRequest?: {
+    enabledAt?: string | null;
+    mergeMethod?: string | null;
+    enabledBy?: { login: string } | null;
+  } | null;
+  repository?: { viewerDefaultMergeMethod?: string | null } | null;
   headRefName: string;
   baseRefName: string;
   author?: GqlActor | null;

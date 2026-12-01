@@ -249,6 +249,9 @@ export interface PullRequest {
   // Reviewers still pending (empty once every requested reviewer has responded).
   reviewRequests: ReviewRequest[];
   mergeQueue: MergeQueueEntry | null;
+  // Whether the base branch has a merge queue; without one a ready PR is
+  // merged directly instead of enqueued.
+  mergeQueueEnabled: boolean;
   autoMerge: AutoMergeRequest | null;
   // The repo's default merge method for the viewer; auto-merge needs one.
   defaultMergeMethod: MergeMethod | null;

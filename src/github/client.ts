@@ -211,6 +211,7 @@ const PR_FIELDS = `
     refUpdateRule { requiredApprovingReviewCount }
   }
   ${MERGE_QUEUE_ENTRY}
+  isMergeQueueEnabled
   autoMergeRequest {
     enabledAt
     mergeMethod
@@ -287,6 +288,13 @@ const ENQUEUE_MUTATION = `
 mutation Enqueue($id: ID!) {
   enqueuePullRequest(input: { pullRequestId: $id }) {
     mergeQueueEntry { id state position }
+  }
+}`;
+
+const MERGE_MUTATION = `
+mutation Merge($id: ID!, $mergeMethod: PullRequestMergeMethod) {
+  mergePullRequest(input: { pullRequestId: $id, mergeMethod: $mergeMethod }) {
+    pullRequest { id state }
   }
 }`;
 
@@ -512,6 +520,16 @@ export class GithubClient {
   async enqueuePr(prNodeId: string): Promise<void> {
     const octokit = await this.getOctokit();
     await octokit.graphql(ENQUEUE_MUTATION, { id: prNodeId });
+  }
+
+  // Merge right away, for base branches without a merge queue (enqueueing
+  // there fails with "No merge queue found for branch").
+  async mergePr(
+    prNodeId: string,
+    mergeMethod: MergeMethod | null,
+  ): Promise<void> {
+    const octokit = await this.getOctokit();
+    await octokit.graphql(MERGE_MUTATION, { id: prNodeId, mergeMethod });
   }
 
   // Turn on auto-merge. GitHub refuses this for a PR that is already
@@ -760,6 +778,7 @@ export class GithubClient {
               node.mergeQueueEntry.estimatedTimeToMerge ?? undefined,
           }
         : null,
+      mergeQueueEnabled: node.isMergeQueueEnabled ?? false,
       autoMerge: node.autoMergeRequest
         ? {
             enabledAt: node.autoMergeRequest.enabledAt ?? undefined,
@@ -1165,6 +1184,7 @@ interface PRNode {
     refUpdateRule?: { requiredApprovingReviewCount?: number | null } | null;
   } | null;
   mergeQueueEntry?: GqlMergeQueueEntry | null;
+  isMergeQueueEnabled?: boolean | null;
   autoMergeRequest?: {
     enabledAt?: string | null;
     mergeMethod?: string | null;

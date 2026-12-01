@@ -62,6 +62,9 @@ const basePr: PRDashboard["pr"] = {
   reviewDecision: "APPROVED",
   reviewRequests: [],
   mergeQueue: null,
+  mergeQueueEnabled: true,
+  autoMerge: null,
+  defaultMergeMethod: "SQUASH",
   createdAt: ago(240),
   updatedAt: ago(6),
 };

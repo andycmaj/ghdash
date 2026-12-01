@@ -106,11 +106,18 @@ Grafana Explore. Set `GHDASH_LOKI_URL` to your Grafana Explore URL (e.g.
 
 ## Merging
 
-When the PR is open and all requirements in the **Mergeability** view are met, a
-**Merge PR — add to merge queue** command appears in the command palette (`:`).
-Selecting it asks for confirmation, then adds the PR to the repository's merge
-queue (the equivalent of GitHub's "Merge when ready" button). The repository
-must have a merge queue configured on the base branch.
+**Merge PR** in the command palette (`ctrl+p`) picks its mode from the
+**Mergeability** view, and names it in the palette, the confirm dialog and the
+result toast:
+
+- **add to merge queue** — every requirement is met. Adds the PR to the base
+  branch's merge queue (needs a merge queue configured there).
+- **merge when ready** — something is still pending (checks running, review
+  required, ...). Turns on GitHub auto-merge with the repo's default merge
+  method, so the PR merges (or enqueues, on merge-queue repos) once it is ready.
+  The Mergeability view then shows "Auto-merge on".
+
+Neither is offered for drafts, PRs already queued, or PRs with auto-merge on.
 
 ## Limitations (v1)
 

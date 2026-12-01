@@ -157,9 +157,7 @@ export function SectionTree() {
           >
             {state.pr!.title}
           </text>
-          <text fg={subtitleFg()}>
-            {truncate(state.pr!.headRef, 36)}
-          </text>
+          <text fg={subtitleFg()}>{truncate(state.pr!.headRef, 36)}</text>
           <text fg={subtitleFg()}>
             {truncate(`→ ${state.pr!.baseRef}`, 36)}
           </text>

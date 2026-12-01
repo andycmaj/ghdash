@@ -24,6 +24,7 @@ import { getRepoContext } from "../github/repo-context";
 import { fixtureJobLog, loadFixture } from "../github/fixtures";
 import { actionsJobId } from "../github/status-utils";
 import { pollIntervalFor } from "../github/poll-interval";
+import { runMerge, type MergeMode } from "../github/merge";
 import type { PRSpec } from "../github/pr-spec";
 import {
   FeedItemKind,
@@ -71,7 +72,7 @@ interface GithubContextValue {
   selectSection: (section: SectionKey) => void;
   refresh: () => void;
   merging: Accessor<boolean>;
-  enqueuePr: () => Promise<void>;
+  mergePr: (mode: MergeMode) => Promise<void>;
   // PR editing
   updatePrTitle: (title: string) => Promise<void>;
   updatePrBody: (body: string) => Promise<void>;
@@ -317,14 +318,13 @@ export function GithubProvider(props: ParentProps<GithubProviderProps>) {
 
   const [merging, setMerging] = createSignal(false);
 
-  // Add the PR to the merge queue.
-  async function enqueuePr() {
+  async function mergePr(mode: MergeMode) {
     const pr = state.pr;
     if (!pr || merging()) return;
     setMerging(true);
     try {
-      await client.enqueuePr(pr.nodeId);
-      refresh(); // pull the updated (queued) state
+      await runMerge(client, pr, mode);
+      refresh(); // pull the updated (queued / auto-merge) state
     } finally {
       setMerging(false);
     }
@@ -569,7 +569,7 @@ export function GithubProvider(props: ParentProps<GithubProviderProps>) {
     selectSection,
     refresh,
     merging,
-    enqueuePr,
+    mergePr,
     updatePrTitle,
     updatePrBody,
     getRepoLabels,

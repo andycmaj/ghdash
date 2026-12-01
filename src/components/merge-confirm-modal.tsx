@@ -12,6 +12,7 @@ import {
   MergeMode,
   mergeMode,
   mergeModeLabel,
+  mergeProgressMessage,
   mergeResultMessage,
 } from "../github/merge";
 import { Modal } from "./modal/modal";
@@ -48,7 +49,7 @@ export function MergeConfirmModal(props: MergeConfirmModalProps) {
     }
   }
 
-  const title = whenReady ? "Merge when ready" : "Add to merge queue";
+  const title = mode ? capitalize(mergeModeLabel(mode)) : "Merge";
 
   return (
     <Modal
@@ -103,11 +104,7 @@ export function MergeConfirmModal(props: MergeConfirmModalProps) {
               <Show
                 when={!merging()}
                 fallback={
-                  <text fg={theme.warning}>
-                    {whenReady
-                      ? "Enabling auto-merge…"
-                      : "Adding to merge queue…"}
-                  </text>
+                  <text fg={theme.warning}>{mergeProgressMessage(m())}</text>
                 }
               >
                 <text fg={theme.success} attributes={TextAttributes.BOLD}>

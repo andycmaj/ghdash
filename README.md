@@ -110,8 +110,10 @@ Grafana Explore. Set `GHDASH_LOKI_URL` to your Grafana Explore URL (e.g.
 **Mergeability** view, and names it in the palette, the confirm dialog and the
 result toast:
 
-- **add to merge queue** — every requirement is met. Adds the PR to the base
-  branch's merge queue (needs a merge queue configured there).
+- **add to merge queue** — every requirement is met and the base branch has a
+  merge queue. Adds the PR to the queue.
+- **merge now** — every requirement is met and the base branch has no merge
+  queue. Merges the PR right away with the repo's default merge method.
 - **merge when ready** — something is still pending (checks running, review
   required, ...). Turns on GitHub auto-merge with the repo's default merge
   method, so the PR merges (or enqueues, on merge-queue repos) once it is ready.

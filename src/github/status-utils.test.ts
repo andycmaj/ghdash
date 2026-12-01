@@ -68,6 +68,7 @@ function makePR(overrides: Partial<PullRequest> = {}): PullRequest {
     reviewDecision: null,
     reviewRequests: [],
     mergeQueue: null,
+    mergeQueueEnabled: true,
     autoMerge: null,
     defaultMergeMethod: "SQUASH",
     createdAt: "",

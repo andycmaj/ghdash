@@ -114,8 +114,17 @@ export function MergeabilitySection(
           >
             <box paddingTop={1}>
               <text fg={theme.success} wrapMode="word">
-                Ready to merge — press ":" and pick "Merge PR" to add to the
-                merge queue.
+                Ready to merge — "Merge PR" (ctrl+p) adds it to the merge queue.
+              </text>
+            </box>
+          </Match>
+          <Match
+            when={mergeMode(state.pr, state.mergeBlockers) === MergeMode.Merge}
+          >
+            <box paddingTop={1}>
+              <text fg={theme.success} wrapMode="word">
+                Ready to merge — "Merge PR" (ctrl+p) merges it now (no merge
+                queue on {pr()!.baseRef}).
               </text>
             </box>
           </Match>

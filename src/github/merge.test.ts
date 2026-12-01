@@ -26,6 +26,7 @@ function makePR(overrides: Partial<PullRequest> = {}): PullRequest {
     reviewDecision: null,
     reviewRequests: [],
     mergeQueue: null,
+    mergeQueueEnabled: true,
     autoMerge: null,
     defaultMergeMethod: "SQUASH",
     createdAt: "",
@@ -48,6 +49,9 @@ function fakeClient() {
       enqueuePr: async (id: string) => {
         calls.push(`enqueue:${id}`);
       },
+      mergePr: async (id: string, method: MergeMethod | null) => {
+        calls.push(`merge:${id}:${method}`);
+      },
       enableAutoMerge: async (id: string, method: MergeMethod | null) => {
         calls.push(`auto:${id}:${method}`);
       },
@@ -56,8 +60,16 @@ function fakeClient() {
 }
 
 describe("mergeMode", () => {
-  test("mergeable PR merges now (enqueue)", () => {
+  test("mergeable PR on a merge-queue branch enqueues", () => {
     expect(mergeMode(makePR(), [blocker(true)])).toBe(MergeMode.Enqueue);
+  });
+  test("mergeable PR without a merge queue merges directly", () => {
+    const pr = makePR({ mergeQueueEnabled: false });
+    expect(mergeMode(pr, [blocker(true)])).toBe(MergeMode.Merge);
+  });
+  test("pending requirements use merge when ready with or without a queue", () => {
+    const pr = makePR({ mergeQueueEnabled: false });
+    expect(mergeMode(pr, [blocker(false)])).toBe(MergeMode.WhenReady);
   });
   test("pending requirements switch to merge when ready", () => {
     expect(mergeMode(makePR(), [blocker(true), blocker(false)])).toBe(
@@ -83,6 +95,11 @@ describe("runMerge", () => {
     const { calls, client } = fakeClient();
     await runMerge(client, makePR(), MergeMode.Enqueue);
     expect(calls).toEqual(["enqueue:PR_7"]);
+  });
+  test("merge path merges directly with the repo's method", async () => {
+    const { calls, client } = fakeClient();
+    await runMerge(client, makePR(), MergeMode.Merge);
+    expect(calls).toEqual(["merge:PR_7:SQUASH"]);
   });
   test("when-ready path enables auto-merge with the repo's method", async () => {
     const { calls, client } = fakeClient();

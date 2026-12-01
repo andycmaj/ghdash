@@ -1,12 +1,20 @@
-// Confirmation overlay for adding the current PR to the merge queue. Enqueuing
-// kicks off a merge to the base branch, so it always requires an explicit
-// confirm.
+// Confirmation overlay for merging the current PR. When every requirement
+// passes it adds the PR to the merge queue; otherwise it turns on GitHub's
+// "Merge when ready" (auto-merge) so the PR lands once it's ready. Either way
+// it kicks off a merge to the base branch, so it always requires a confirm.
 
-import { createSignal, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { TextAttributes } from "@opentui/core";
 import { useTheme } from "@/hooks/useTheme";
 import { useGithub } from "../context/github";
 import { useToast } from "../context/toast";
+import {
+  MergeMode,
+  mergeMode,
+  mergeModeLabel,
+  mergeProgressMessage,
+  mergeResultMessage,
+} from "../github/merge";
 import { Modal } from "./modal/modal";
 import { ModalHeader } from "./modal/modal-header";
 import { ModalCommands } from "@andycmaj/opentui-app";
@@ -17,22 +25,31 @@ interface MergeConfirmModalProps {
 
 export function MergeConfirmModal(props: MergeConfirmModalProps) {
   const theme = useTheme();
-  const { state, merging, enqueuePr } = useGithub();
+  const { state, merging, mergePr } = useGithub();
   const { showToast } = useToast();
+
+  // Fixed when the modal opens so a poll landing mid-confirm can't switch the
+  // action out from under what the owner is reading.
+  const mode = mergeMode(state.pr, state.mergeBlockers);
+  const whenReady = mode === MergeMode.WhenReady;
+  const pending = () =>
+    state.mergeBlockers.filter((b) => !b.satisfied).map((b) => b.description);
 
   const [error, setError] = createSignal<string | null>(null);
 
   async function confirm() {
-    if (merging()) return;
+    if (merging() || !mode) return;
     setError(null);
     try {
-      await enqueuePr();
-      showToast("Added to merge queue");
+      await mergePr(mode);
+      showToast(mergeResultMessage(mode));
       props.onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
   }
+
+  const title = mode ? capitalize(mergeModeLabel(mode)) : "Merge";
 
   return (
     <Modal
@@ -44,10 +61,7 @@ export function MergeConfirmModal(props: MergeConfirmModalProps) {
       ]}
       commands={{ [ModalCommands.MODAL_SELECT]: () => void confirm() }}
     >
-      <ModalHeader
-        title="Add to merge queue"
-        hint="enter/y confirm · esc cancel"
-      />
+      <ModalHeader title={title} hint="enter/y confirm · esc cancel" />
 
       <box
         flexDirection="column"
@@ -64,14 +78,40 @@ export function MergeConfirmModal(props: MergeConfirmModalProps) {
           </text>
         </Show>
 
+        <Show when={whenReady}>
+          <box flexDirection="column" paddingTop={1}>
+            <text fg={theme.warning} wrapMode="word">
+              Not mergeable yet — auto-merge will land it once these pass:
+            </text>
+            <For each={pending()}>
+              {(desc) => (
+                <text fg={theme.textMuted} wrapMode="word">
+                  · {desc}
+                </text>
+              )}
+            </For>
+          </box>
+        </Show>
+
         <box paddingTop={1}>
           <Show
-            when={!merging()}
-            fallback={<text fg={theme.warning}>Adding to merge queue…</text>}
+            when={mode}
+            fallback={
+              <text fg={theme.textMuted}>Nothing to do for this PR.</text>
+            }
           >
-            <text fg={theme.success} attributes={TextAttributes.BOLD}>
-              Add to merge queue? (enter/y)
-            </text>
+            {(m) => (
+              <Show
+                when={!merging()}
+                fallback={
+                  <text fg={theme.warning}>{mergeProgressMessage(m())}</text>
+                }
+              >
+                <text fg={theme.success} attributes={TextAttributes.BOLD}>
+                  {capitalize(mergeModeLabel(m()))}? (enter/y)
+                </text>
+              </Show>
+            )}
           </Show>
         </box>
 
@@ -85,4 +125,8 @@ export function MergeConfirmModal(props: MergeConfirmModalProps) {
       </box>
     </Modal>
   );
+}
+
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }

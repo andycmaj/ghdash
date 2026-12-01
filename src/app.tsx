@@ -37,7 +37,7 @@ import { PrEditModal } from "./components/pr-edit-modal";
 import { PrLabelsModal } from "./components/pr-labels-modal";
 import { PrOpenModal } from "./components/pr-open-modal";
 import { ReplyModal } from "./components/reply-modal";
-import { canMerge } from "./github/status-utils";
+import { mergeMode } from "./github/merge";
 import { openUrl } from "./utils/open-url";
 import { copyToClipboard } from "./utils/copy-to-clipboard";
 import { lokiLogsUrl } from "./utils/loki";
@@ -105,10 +105,14 @@ function AppContent() {
   }
 
   function mergePr() {
-    if (canMerge(state.pr, state.mergeBlockers)) {
+    if (mergeMode(state.pr, state.mergeBlockers)) {
       openModal("mergeConfirm");
+    } else if (state.pr?.autoMerge) {
+      showToast("Auto-merge is already on for this PR");
+    } else if (state.pr?.mergeQueue) {
+      showToast("PR is already in the merge queue");
     } else {
-      showToast("PR is not ready to merge");
+      showToast("PR can't be merged (draft or not open)");
     }
   }
 

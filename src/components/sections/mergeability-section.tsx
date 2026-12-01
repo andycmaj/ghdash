@@ -6,7 +6,7 @@ import { useGithub } from "@/context/github";
 import { useTheme } from "@/hooks/useTheme";
 import { formatRelativeTime } from "@/theme/theme";
 import { wrapText } from "@/utils/wrap";
-import { canMerge } from "@/github/status-utils";
+import { MergeMode, mergeMode } from "@/github/merge";
 import { PRStatus, type MergeBlocker } from "@/github/types";
 import { Marker, type SectionProps } from "./common";
 import { mergeQueueStateLabel } from "./merge-queue-section";
@@ -94,14 +94,52 @@ export function MergeabilitySection(
           </For>
         </Show>
 
-        <Show when={canMerge(state.pr, state.mergeBlockers)}>
-          <box paddingTop={1}>
-            <text fg={theme.success} wrapMode="word">
-              Ready to merge — press ":" and pick "Merge PR" to add to the merge
-              queue.
-            </text>
-          </box>
+        <Show when={pr()!.autoMerge}>
+          {(auto) => (
+            <box paddingTop={1}>
+              <text fg={theme.info} wrapMode="word">
+                ⏳ Auto-merge on
+                {auto().enabledBy ? ` by @${auto().enabledBy}` : ""}
+                {enabledAgo(auto().enabledAt)} — merges when ready.
+              </text>
+            </box>
+          )}
         </Show>
+
+        <Switch>
+          <Match
+            when={
+              mergeMode(state.pr, state.mergeBlockers) === MergeMode.Enqueue
+            }
+          >
+            <box paddingTop={1}>
+              <text fg={theme.success} wrapMode="word">
+                Ready to merge — "Merge PR" (ctrl+p) adds it to the merge queue.
+              </text>
+            </box>
+          </Match>
+          <Match
+            when={mergeMode(state.pr, state.mergeBlockers) === MergeMode.Merge}
+          >
+            <box paddingTop={1}>
+              <text fg={theme.success} wrapMode="word">
+                Ready to merge — "Merge PR" (ctrl+p) merges it now (no merge
+                queue on {pr()!.baseRef}).
+              </text>
+            </box>
+          </Match>
+          <Match
+            when={
+              mergeMode(state.pr, state.mergeBlockers) === MergeMode.WhenReady
+            }
+          >
+            <box paddingTop={1}>
+              <text fg={theme.textMuted} wrapMode="word">
+                Not ready yet — "Merge PR" will turn on merge when ready.
+              </text>
+            </box>
+          </Match>
+        </Switch>
       </Match>
     </Switch>
   );
@@ -162,4 +200,8 @@ export function BlockerRow(props: {
       </box>
     </box>
   );
+}
+
+function enabledAgo(at: string | undefined): string {
+  return at ? ` ${formatRelativeTime(at)}` : "";
 }

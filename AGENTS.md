@@ -66,7 +66,7 @@ layer, so keys only ever reach one handler.
   first. GraphQL calls are spaced 1s apart by octokit's
   throttler, so the membership query costs a second when not cached.
   Checks: a commit's rollup contexts are paged past the first 100 by commit
-  node id (`allContexts`). Jobs group per workflow *run*; when one SHA has
+  node id (`allContexts`). Jobs group per workflow _run_; when one SHA has
   several runs of a workflow+event, older ones are marked `superseded`, shown
   collapsed and left out of the verdict. `statusCheckRollup.state` is kept as
   `checksRollup`; a disagreement shows as a notice, and wins the merge

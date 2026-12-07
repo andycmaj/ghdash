@@ -53,14 +53,19 @@ position. Pass a PR explicitly as the first argument:
 ghdash 14354                                       # PR #14354 in the current repo
 ghdash octocat/hello-world#14354                   # fully qualified — no git repo needed
 ghdash https://github.com/octocat/hello-world/pull/14354
+ghdash https://github.com/octocat/hello-world/pull/14354#pullrequestreview-2468
 ```
 
 A bare number still uses the current worktree's `origin` to resolve owner/repo;
-the `owner/repo#number` and URL forms work from anywhere.
+the `owner/repo#number` and URL forms work from anywhere. A review's link opens
+the Feed on that review: its card selected and unfolded (a review that is only
+inline comments lands on its first thread), with keys on the content pane.
 
 ### Flags
 
 - `--poll <ms>` — poll interval (default 15000, or `pollIntervalMs` from config).
+- `--review <id>` — open the Feed on this review, as a review link does (its
+  database id, or the `#pullrequestreview-<id>` link itself).
 - `--queue-poll <ms>` — poll interval while the PR sits in the merge queue
   (default 60000, or `queuedPollIntervalMs` from config). Never faster than
   `--poll`; an `UNMERGEABLE` queue entry keeps the normal rate, and polling

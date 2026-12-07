@@ -255,6 +255,7 @@ export interface AppProps {
   queuedPollMs?: number;
   tokenOverride?: string;
   prSpec?: PRSpec;
+  reviewId?: number;
 }
 
 export function App(props: AppProps) {
@@ -265,6 +266,7 @@ export function App(props: AppProps) {
         queuedPollMs={props.queuedPollMs}
         tokenOverride={props.tokenOverride}
         prSpec={props.prSpec}
+        reviewId={props.reviewId}
       >
         <TivoProvider>
           <FocusProvider panes={["sections", "content"]}>

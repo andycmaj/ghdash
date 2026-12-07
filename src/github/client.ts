@@ -225,7 +225,7 @@ const PR_FIELDS = `
     nodes { id url body createdAt author { login __typename } }
   }
   reviews(first: 100) {
-    nodes { id url body state createdAt author { login __typename } }
+    nodes { id databaseId url body state createdAt author { login __typename } }
   }
   reviewThreads(first: 100) {
     nodes {
@@ -234,7 +234,10 @@ const PR_FIELDS = `
       path
       line
       comments(first: 50) {
-        nodes { id url body createdAt author { login __typename } }
+        nodes {
+          id url body createdAt author { login __typename }
+          pullRequestReview { databaseId }
+        }
       }
     }
   }
@@ -983,6 +986,7 @@ function mapReviewThreads(node: PRNode): ReviewThread[] {
       threadLine: t.line ?? null,
       threadResolved: t.isResolved,
       isReply: i > 0,
+      reviewId: c.pullRequestReview?.databaseId ?? undefined,
     }));
     return {
       id: t.id,
@@ -1024,6 +1028,7 @@ function buildFeed(node: PRNode, reviewThreads: ReviewThread[]): FeedItem[] {
       createdAt: r.createdAt,
       url: r.url,
       reviewState: oneOf(REVIEW_STATES, r.state) ?? "COMMENTED",
+      reviewId: r.databaseId ?? undefined,
     });
   }
 
@@ -1047,6 +1052,11 @@ interface GqlComment {
 
 interface GqlReview extends GqlComment {
   state?: string;
+  databaseId?: number | null;
+}
+
+interface GqlThreadComment extends GqlComment {
+  pullRequestReview?: { databaseId?: number | null } | null;
 }
 
 interface GqlReviewThread {
@@ -1054,7 +1064,7 @@ interface GqlReviewThread {
   isResolved: boolean;
   path?: string;
   line?: number | null;
-  comments?: { nodes?: GqlComment[] };
+  comments?: { nodes?: GqlThreadComment[] };
 }
 
 interface GqlAnnotation {

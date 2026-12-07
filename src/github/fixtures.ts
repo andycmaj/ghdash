@@ -86,6 +86,7 @@ const baseFeed: PRDashboard["feed"] = [
     createdAt: ago(40),
     url: "https://github.com/x/2",
     reviewState: "APPROVED",
+    reviewId: 101,
   },
   {
     id: "t1",
@@ -94,6 +95,7 @@ const baseFeed: PRDashboard["feed"] = [
     body: "Can we cover the merge-queue state too?",
     createdAt: ago(35),
     url: "https://github.com/x/3",
+    reviewId: 102,
     threadId: "th1",
     threadPath: "src/github/fixtures.ts",
     threadLine: 12,
@@ -138,6 +140,7 @@ const baseFeed: PRDashboard["feed"] = [
     body: "Nit: this could be a `const`.",
     createdAt: ago(20),
     url: "https://github.com/x/6",
+    reviewId: 103,
     threadId: "th2",
     threadPath: "src/index.tsx",
     threadLine: 4,

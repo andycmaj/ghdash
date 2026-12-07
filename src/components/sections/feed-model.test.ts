@@ -6,6 +6,7 @@ import {
   COLLAPSED_LINES,
   FeedFilter,
   nextFeedFilter,
+  reviewFocus,
 } from "./feed-model";
 
 const human = { login: "octocat", isBot: false };
@@ -107,4 +108,29 @@ test("collapseBody keeps whole lines and closes an open fence", () => {
 test("filter cycles through every option", () => {
   expect(nextFeedFilter(FeedFilter.All)).toBe(FeedFilter.Humans);
   expect(nextFeedFilter(FeedFilter.Reviews)).toBe(FeedFilter.All);
+});
+
+test("a review opens on its submission card", () => {
+  const feed = [
+    item({ id: "c1" }),
+    thread("t1", "th", { reviewId: 7 }),
+    item({ id: "r7", kind: FeedItemKind.Review, reviewId: 7 }),
+  ];
+  expect(reviewFocus(feed, 7)).toEqual({ itemId: "r7", expand: ["r7"] });
+});
+
+test("a review with no submission card opens on its first thread comment", () => {
+  const feed = [
+    thread("t1", "th", { reviewId: 3 }),
+    thread("t2", "th", { isReply: true, reviewId: 7 }),
+    thread("t3", "th2", { reviewId: 7 }),
+  ];
+  expect(reviewFocus(feed, 7)).toEqual({
+    itemId: "t2",
+    expand: ["t1", "t2"],
+  });
+});
+
+test("a review not in the feed has no focus", () => {
+  expect(reviewFocus([item({ id: "c1" })], 7)).toBeNull();
 });

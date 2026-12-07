@@ -1,6 +1,6 @@
 import { defineCommand, runMain } from "citty";
 import { APP_VERSION } from "./version";
-import { parsePrSpec, type PRSpec } from "./github/pr-spec";
+import { parsePrSpec, parseReviewId, type PRSpec } from "./github/pr-spec";
 
 export interface CLIConfig {
   /** Poll interval override in ms (from --poll), or undefined to use config/default. */
@@ -9,6 +9,8 @@ export interface CLIConfig {
   queuedPollMs?: number;
   /** Explicit PR target (from the positional arg), or undefined for the current branch. */
   prSpec?: PRSpec;
+  // A review to open the Feed on (from --review or a review link).
+  reviewId?: number;
 }
 
 let config: CLIConfig | undefined = undefined;
@@ -30,6 +32,11 @@ const main = defineCommand({
       type: "string",
       description: "Poll interval in milliseconds",
     },
+    review: {
+      type: "string",
+      description:
+        "Open on this review, selected in the Feed (its id, as in a #pullrequestreview-ID link)",
+    },
     "queue-poll": {
       type: "string",
       description:
@@ -49,10 +56,20 @@ const main = defineCommand({
       process.exit(1);
     }
 
+    const reviewArg = (args.review ?? "").trim();
+    const reviewId = reviewArg ? parseReviewId(reviewArg) : undefined;
+    if (reviewArg && reviewId === undefined) {
+      console.error(
+        `Could not parse review "${reviewArg}". Use its id or a #pullrequestreview-ID link.`,
+      );
+      process.exit(1);
+    }
+
     config = {
       pollMs: Number.isNaN(parsedPoll) ? undefined : parsedPoll,
       queuedPollMs: Number.isNaN(parsedQueuePoll) ? undefined : parsedQueuePoll,
       prSpec: prSpec ?? undefined,
+      reviewId: reviewId ?? prSpec?.reviewId,
     };
   },
 });

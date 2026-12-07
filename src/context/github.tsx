@@ -89,6 +89,8 @@ interface GithubContextValue {
   // PR switching
   listMyOpenPrs: () => Promise<PrListItem[]>;
   openPr: (item: PrListItem) => void;
+  // The review the dashboard was opened on, until another PR is opened.
+  openingReview: () => number | undefined;
 }
 
 // What the poll loop is currently fetching. Held in a mutable ref so `openPr`
@@ -104,6 +106,7 @@ export interface GithubProviderProps {
   queuedPollMs?: number;
   tokenOverride?: string;
   prSpec?: PRSpec;
+  reviewId?: number;
 }
 
 export function GithubProvider(props: ParentProps<GithubProviderProps>) {
@@ -543,8 +546,11 @@ export function GithubProvider(props: ParentProps<GithubProviderProps>) {
 
   // Re-point the dashboard at a different PR. Updates the poll target and wakes
   // the loop so the new PR loads immediately. No-op in fixture mode (no fetch).
+  let openingReview = props.reviewId;
+
   function openPr(item: PrListItem) {
     if (fixtureMode()) return;
+    openingReview = undefined;
     currentTarget = {
       kind: "number",
       owner: item.owner,
@@ -582,6 +588,7 @@ export function GithubProvider(props: ParentProps<GithubProviderProps>) {
     getJobLog,
     listMyOpenPrs,
     openPr,
+    openingReview: () => openingReview,
   };
 
   return (

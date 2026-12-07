@@ -19,5 +19,6 @@ await runApp(() => (
     queuedPollMs={queuedPollMs}
     tokenOverride={userSettings.githubToken}
     prSpec={config.prSpec}
+    reviewId={config.reviewId}
   />
 ));

@@ -61,6 +61,9 @@ export interface FeedItem {
   url: string;
   // review submissions only
   reviewState?: ReviewState;
+  // GitHub's database id for the review this belongs to: a submission's
+  // own, or the review a thread comment was posted in.
+  reviewId?: number;
   // review-thread comments only
   threadId?: string;
   threadPath?: string;

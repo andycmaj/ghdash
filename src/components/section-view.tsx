@@ -41,6 +41,7 @@ import {
   buildFeedNodes,
   FeedFilter,
   nextFeedFilter,
+  reviewFocus,
   type FeedNode,
 } from "./sections/feed-model";
 import { copyToClipboard } from "@/utils/copy-to-clipboard";
@@ -67,9 +68,10 @@ const nodeUrl = (n: ActionsNode): string | undefined =>
 const INFO_CARDS: InfoCard[] = ["title", "branch", "body", "labels", "status"];
 
 export function SectionView() {
-  const { state, toggleThreadResolved } = useGithub();
+  const { state, toggleThreadResolved, openingReview, selectSection } =
+    useGithub();
   const keymap = useKeymap();
-  const { openModal } = useFocus();
+  const { openModal, setActivePane } = useFocus();
   const pane = usePane("content");
   const { showToast } = useToast();
   const { setSelectedItem } = useHelpContext();
@@ -202,6 +204,35 @@ export function SectionView() {
     on(itemCount, (count) => {
       if (cursor() > count - 1) setCursor(Math.max(0, count - 1));
     }),
+  );
+
+  // Opened on a review: once the PR has loaded, the Feed shows it selected
+  // and unfolded, with keys on the content. Once only, so a poll never moves
+  // the cursor the owner has since moved.
+  let reviewShown = false;
+  createEffect(
+    on(
+      () => state.pr,
+      (pr) => {
+        const id = openingReview();
+        if (reviewShown || id === undefined || !pr) return;
+        reviewShown = true;
+        const focus = reviewFocus(state.feed, id);
+        if (!focus) {
+          showToast(`Review ${id} is not on this PR`, 4000, "error");
+          return;
+        }
+        selectSection(SectionKey.Feed);
+        setFeedFilter(FeedFilter.All);
+        for (const itemId of focus.expand) setFeedExpanded(itemId, true);
+        setActivePane("content");
+        // After the section's cursor reset and the unfolded cards' render.
+        setTimeout(() => {
+          const at = feedNodes().findIndex((n) => n.item.id === focus.itemId);
+          if (at >= 0) moveCursor(at);
+        }, 0);
+      },
+    ),
   );
 
   // The item under the cursor, published so the footer/help can show only the

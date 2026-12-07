@@ -145,3 +145,37 @@ export function buildFeedNodes(
   }
   return nodes;
 }
+
+export interface ReviewFocus {
+  // The card the cursor lands on.
+  itemId: string;
+  // Cards to unfold so it shows whole: itself, and the root of a thread
+  // it replies in.
+  expand: string[];
+}
+
+// Where the Feed opens for a review: its submission card, else (a review
+// GitHub keeps only as the wrapper of its inline comments) its first
+// thread comment.
+export function reviewFocus(
+  feed: FeedItem[],
+  reviewId: number,
+): ReviewFocus | null {
+  const mine = feed.filter((i) => i.reviewId === reviewId);
+  const target =
+    mine.find((i) => i.kind === FeedItemKind.Review) ?? mine[0] ?? null;
+  if (!target) return null;
+  const root =
+    target.isReply && target.threadId
+      ? feed.find(
+          (i) =>
+            i.threadId === target.threadId &&
+            i.kind === FeedItemKind.ThreadComment &&
+            !i.isReply,
+        )
+      : undefined;
+  return {
+    itemId: target.id,
+    expand: root ? [root.id, target.id] : [target.id],
+  };
+}

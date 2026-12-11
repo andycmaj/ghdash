@@ -63,7 +63,11 @@ layer, so keys only ever reach one handler.
   client; needs `read:org`). A required team's blocker row carries `team`
   (members tagged approved / changes requested / requested), laid out by the
   pure `components/sections/team-layout.ts`; the signed-in user's teams sort
-  first. GraphQL calls are spaced 1s apart by octokit's
+  first. GitHub also drops a team's request once a member reviews without
+  approving, so while `reviewDecision` still blocks, teams the PR timeline
+  shows were requested (and not removed) with no credited approval are
+  named as missing. Inference never unblocks a PR GitHub still blocks.
+  GraphQL calls are spaced 1s apart by octokit's
   throttler, so the membership query costs a second when not cached.
   Checks: a commit's rollup contexts are paged past the first 100 by commit
   node id (`allContexts`). Jobs group per workflow _run_; when one SHA has

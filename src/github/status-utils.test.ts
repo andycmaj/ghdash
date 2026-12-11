@@ -625,17 +625,48 @@ describe("computeMergeBlockers with inferred review status", () => {
   });
 
   test("flags disagreement with GitHub's decision", () => {
-    const [approved] = reviewRows(
-      status({ approvedBy: ["a"], satisfied: true }),
-    );
-    expect(approved?.description).toBe(
-      "Approved by @a (1 required) · GitHub still reports review required",
-    );
+    const rows = reviewRows(status({ approvedBy: ["a"] }));
+    expect(rows.map((r) => [r.satisfied, r.description])).toEqual([
+      [true, "Approved by @a (1 required)"],
+      [false, "GitHub still reports review required"],
+    ]);
     const [blocked] = reviewRows(status({ githubDecision: "APPROVED" }));
     expect(blocked?.satisfied).toBe(false);
     expect(blocked?.description).toBe(
       "0 of 1 required approval · GitHub reports approved",
     );
+  });
+
+  test("GitHub's review requirement blocks canMerge even when every inferred row passes", () => {
+    const blockers = computeMergeBlockers(
+      makePR(),
+      [],
+      [],
+      status({ approvedBy: ["a", "b", "c"] }),
+    );
+    expect(canMerge(makePR(), blockers)).toBe(false);
+  });
+
+  test("a named missing team replaces the generic GitHub row", () => {
+    const rows = reviewRows(
+      status({
+        approvedBy: ["a"],
+        requirements: [
+          {
+            reviewer: "valstro/orders-guild",
+            isTeam: true,
+            approvedBy: [],
+            candidates: ["andrepav1"],
+            satisfied: false,
+            viewerIsMember: false,
+          },
+        ],
+      }),
+    );
+    expect(rows.map((r) => r.description)).toEqual([
+      "Approved by @a (1 required)",
+      "Needs approval from valstro/orders-guild — one of @andrepav1",
+    ]);
   });
 
   test("lists pending optional reviewers and change requests", () => {

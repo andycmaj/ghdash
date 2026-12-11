@@ -1,6 +1,10 @@
-// Works out which reviews actually block a PR. GitHub keeps listing a required
-// team as pending even after one of its members approves, so a team request is
-// treated as satisfied once any member's latest review approves.
+// Works out which reviews actually block a PR. GitHub's team requests are
+// unreliable both ways: a required team can stay pending after a member
+// approves (so a member's approval credits the team), and a team's request can
+// vanish once any member reviews without approving (omskit#16945:
+// orders-guild dropped, leaving REVIEW_REQUIRED with nothing pending). So
+// inference may name who is missing, but never unblocks a PR GitHub still
+// blocks.
 
 import type {
   ReviewDecision,
@@ -30,10 +34,27 @@ export interface ReviewInputs {
   teamMembers: ReadonlyMap<string, string[] | null>;
   // The signed-in user's login, to list the teams they review for first.
   viewer?: string | null;
+  // Teams ("org/team-slug", lowercased) the PR's timeline shows were requested
+  // and never explicitly removed, pending or not.
+  teamsEverRequested: string[];
 }
 
 export function requestedTeams(requests: ReviewRequest[]): string[] {
   return requests.filter((r) => r.isTeam).map((r) => r.name.toLowerCase());
+}
+
+// Requested teams GitHub stopped listing as pending without an approval: when
+// GitHub still blocks, these are the likely missing code owners.
+export function droppedTeams(
+  requests: ReviewRequest[],
+  teamsEverRequested: string[],
+): string[] {
+  const pending = new Set(requestedTeams(requests));
+  return [...new Set(teamsEverRequested)].filter((t) => !pending.has(t));
+}
+
+export function githubBlocks(decision: ReviewDecision): boolean {
+  return decision !== null && decision !== "APPROVED";
 }
 
 export function inferReviewStatus(input: ReviewInputs): ReviewStatus {
@@ -58,6 +79,21 @@ export function inferReviewStatus(input: ReviewInputs): ReviewStatus {
     .filter((r) => r.asCodeOwner)
     .map((r) => resolveRequirement(input, r, approvedBy));
 
+  const blockedByGithub = githubBlocks(input.githubDecision);
+  if (blockedByGithub) {
+    for (const slug of droppedTeams(
+      input.reviewRequests,
+      input.teamsEverRequested,
+    )) {
+      const req = resolveRequirement(
+        input,
+        { name: slug, isTeam: true, asCodeOwner: true },
+        approvedBy,
+      );
+      if (!req.satisfied) requirements.push(req);
+    }
+  }
+
   // Optional requests don't block, but a team whose member already approved
   // isn't really still waiting.
   const otherRequests = input.reviewRequests.filter(
@@ -66,6 +102,7 @@ export function inferReviewStatus(input: ReviewInputs): ReviewStatus {
   );
 
   const satisfied =
+    !blockedByGithub &&
     changesRequestedBy.length === 0 &&
     approvedBy.length >= requiredApprovals &&
     requirements.every((g) => g.satisfied);

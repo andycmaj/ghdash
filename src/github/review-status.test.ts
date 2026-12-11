@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  droppedTeams,
   inferReviewStatus,
   requestedTeams,
   type ReviewInputs,
@@ -28,6 +29,7 @@ function inputs(over: Partial<ReviewInputs> = {}): ReviewInputs {
       ["octo-org/platform", ["alice", "me"]],
       ["octo-org/payments", ["bob", "carol"]],
     ]),
+    teamsEverRequested: [],
     ...over,
   };
 }
@@ -61,6 +63,7 @@ describe("inferReviewStatus", () => {
   test("satisfied once every required team has a member approval", () => {
     const status = inferReviewStatus(
       inputs({
+        githubDecision: "APPROVED",
         latestReviews: [
           { login: "alice", state: "APPROVED", onBehalfOf: [] },
           { login: "bob", state: "APPROVED", onBehalfOf: [] },
@@ -159,6 +162,7 @@ describe("inferReviewStatus", () => {
     };
     const status = inferReviewStatus(
       inputs({
+        githubDecision: "APPROVED",
         reviewRequests: [optionalTeam, dave],
         latestReviews: [{ login: "bob", state: "APPROVED", onBehalfOf: [] }],
       }),
@@ -177,5 +181,57 @@ describe("inferReviewStatus", () => {
     );
     expect(status.requirements[0]?.satisfied).toBe(false);
     expect(status.requirements[0]?.candidates).toEqual(["carol"]);
+  });
+
+  // omskit#16945: orders-guild's request vanished once a member commented,
+  // and GitHub kept REVIEW_REQUIRED with three approvals from other teams.
+  describe("GitHub still requires review but nothing is pending", () => {
+    const orders = "valstro/orders-guild";
+    const shape = (over: Partial<ReviewInputs> = {}): ReviewInputs =>
+      inputs({
+        author: "barrett",
+        reviewRequests: [],
+        latestReviews: [
+          { login: "andy", state: "APPROVED", onBehalfOf: ["valstro/devex"] },
+          { login: "stu", state: "APPROVED", onBehalfOf: ["valstro/devex"] },
+          { login: "mj", state: "APPROVED", onBehalfOf: ["valstro/team-5"] },
+        ],
+        teamMembers: new Map([[orders, ["andrepav1", "aaronbate", "barrett"]]]),
+        teamsEverRequested: ["valstro/devex", "valstro/team-5", orders],
+        ...over,
+      });
+
+    test("is never satisfied, whatever inference finds", () => {
+      const status = inferReviewStatus(shape({ teamsEverRequested: [] }));
+      expect(status.approvedBy).toHaveLength(3);
+      expect(status.requirements).toEqual([]);
+      expect(status.satisfied).toBe(false);
+    });
+
+    test("names the dropped team no approval was credited to", () => {
+      const status = inferReviewStatus(shape());
+      expect(status.requirements).toEqual([
+        {
+          reviewer: orders,
+          isTeam: true,
+          approvedBy: [],
+          candidates: ["aaronbate", "andrepav1"],
+          satisfied: false,
+          viewerIsMember: false,
+        },
+      ]);
+    });
+
+    test("ignores dropped teams once GitHub approves", () => {
+      const status = inferReviewStatus(shape({ githubDecision: "APPROVED" }));
+      expect(status.requirements).toEqual([]);
+      expect(status.satisfied).toBe(true);
+    });
+  });
+
+  test("droppedTeams lists requested teams no longer pending", () => {
+    expect(
+      droppedTeams([PLATFORM], ["octo-org/platform", "octo-org/x"]),
+    ).toEqual(["octo-org/x"]);
   });
 });

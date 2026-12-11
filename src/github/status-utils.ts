@@ -14,6 +14,7 @@ import {
   type TeamMemberReview,
   type WorkflowRunRef,
 } from "./types";
+import { githubBlocks } from "./review-status";
 
 // A PR can be enqueued (from our side) when it is open, not already in the
 // merge queue, and every computed requirement is satisfied. GitHub may still
@@ -568,21 +569,23 @@ function reviewBlockers(review: ReviewStatus): MergeBlocker[] {
     });
   }
 
-  const notes: string[] = [];
-  if (review.githubDecision === "APPROVED" && !review.satisfied) {
-    notes.push("GitHub reports approved");
-  } else if (
+  // GitHub's block stands even when we can't say why (e.g. a code-owner
+  // team's request vanished and the timeline didn't show it).
+  if (
     review.githubDecision !== null &&
-    review.githubDecision !== "APPROVED" &&
-    review.satisfied
+    githubBlocks(review.githubDecision) &&
+    rows.every((r) => r.satisfied)
   ) {
-    notes.push(
-      `GitHub still reports ${review.githubDecision.toLowerCase().replace("_", " ")}`,
-    );
+    rows.push({
+      kind: MergeBlockerKind.RequiredReview,
+      description: `GitHub still reports ${review.githubDecision.toLowerCase().replace("_", " ")}`,
+      satisfied: false,
+    });
   }
+
   const first = rows[0];
-  if (first && notes.length > 0) {
-    first.description += ` · ${notes.join("; ")}`;
+  if (first && review.githubDecision === "APPROVED" && !review.satisfied) {
+    first.description += " · GitHub reports approved";
   }
 
   return rows;

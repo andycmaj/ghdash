@@ -213,7 +213,9 @@ export interface ReviewStatus {
   // Logins (with write access) whose latest review approves.
   approvedBy: string[];
   changesRequestedBy: string[];
-  // Pending code-owner requests, each resolved against who has approved.
+  // Pending code-owner requests, each resolved against who has approved, plus
+  // (while GitHub still blocks) requested teams whose request vanished
+  // without an approval.
   requirements: ReviewerRequirement[];
   // Optional requests still waiting on a response.
   otherRequests: ReviewRequest[];

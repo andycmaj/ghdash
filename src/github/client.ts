@@ -28,6 +28,8 @@ import {
   type WorkflowRunRef,
 } from "./types";
 import {
+  droppedTeams,
+  githubBlocks,
   requestedTeams,
   inferReviewStatus,
   type LatestReview,
@@ -205,6 +207,13 @@ const PR_FIELDS = `
       state
       author { login }
       onBehalfOf(first: 10) { nodes { combinedSlug } }
+    }
+  }
+  timelineItems(last: 100, itemTypes: [REVIEW_REQUESTED_EVENT, REVIEW_REQUEST_REMOVED_EVENT]) {
+    nodes {
+      __typename
+      ... on ReviewRequestedEvent { requestedReviewer { ... on Team { combinedSlug } } }
+      ... on ReviewRequestRemovedEvent { requestedReviewer { ... on Team { combinedSlug } } }
     }
   }
   baseRef {
@@ -648,6 +657,15 @@ export class GithubClient {
     }
     try {
       const rule = node.baseRef?.refUpdateRule;
+      const everRequested = mapTeamsEverRequested(node);
+      // Dropped teams only matter (and only cost a membership lookup) while
+      // GitHub still blocks.
+      const teams = githubBlocks(pr.reviewDecision)
+        ? [
+            ...requestedTeams(pr.reviewRequests),
+            ...droppedTeams(pr.reviewRequests, everRequested),
+          ]
+        : requestedTeams(pr.reviewRequests);
       return inferReviewStatus({
         author: pr.author.login,
         viewer,
@@ -657,10 +675,8 @@ export class GithubClient {
         protection: rule
           ? { requiredApprovals: rule.requiredApprovingReviewCount ?? 0 }
           : null,
-        teamMembers: await this.getTeamMembers(
-          octokit,
-          requestedTeams(pr.reviewRequests),
-        ),
+        teamMembers: await this.getTeamMembers(octokit, teams),
+        teamsEverRequested: everRequested,
       });
     } catch (err) {
       console.warn("review inference failed; using GitHub's decision", err);
@@ -954,6 +970,20 @@ function mapReviewRequests(node: PRNode): ReviewRequest[] {
   return requests;
 }
 
+// Teams requested at some point and not explicitly removed since. GitHub
+// drops a team's request silently when a member reviews, with no removal
+// event, so those stay in this list.
+function mapTeamsEverRequested(node: PRNode): string[] {
+  const teams = new Set<string>();
+  for (const n of node.timelineItems?.nodes ?? []) {
+    const slug = n.requestedReviewer?.combinedSlug?.toLowerCase();
+    if (!slug) continue;
+    if (n.__typename === "ReviewRequestedEvent") teams.add(slug);
+    else if (n.__typename === "ReviewRequestRemovedEvent") teams.delete(slug);
+  }
+  return [...teams];
+}
+
 function mapLatestReviews(node: PRNode): LatestReview[] {
   const reviews: LatestReview[] = [];
   for (const r of node.latestOpinionatedReviews?.nodes ?? []) {
@@ -1170,6 +1200,11 @@ interface GqlLatestReview {
   onBehalfOf?: { nodes?: { combinedSlug?: string }[] };
 }
 
+interface GqlReviewRequestEvent {
+  __typename?: string;
+  requestedReviewer?: { combinedSlug?: string } | null;
+}
+
 interface GqlTeamOrg {
   team?: { members?: { nodes?: { login: string }[] } } | null;
 }
@@ -1190,6 +1225,7 @@ interface PRNode {
   reviewDecision?: string | null;
   reviewRequests?: { nodes?: GqlReviewRequest[] };
   latestOpinionatedReviews?: { nodes?: GqlLatestReview[] };
+  timelineItems?: { nodes?: GqlReviewRequestEvent[] };
   baseRef?: {
     refUpdateRule?: { requiredApprovingReviewCount?: number | null } | null;
   } | null;

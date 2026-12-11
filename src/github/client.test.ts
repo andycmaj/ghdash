@@ -210,10 +210,60 @@ describe("GithubClient review inference", () => {
     const client = new GithubClient({ tokenOverride: "t", fetch });
     const dash = await client.getDashboardByNumber("o", "r", 7);
     expect(queries).toHaveLength(1);
-    const review = dash.mergeBlockers.find((b) => b.kind === "required-review");
-    expect(review?.description).toBe(
-      "Approved by @alice (1 required) · GitHub still reports review required",
-    );
+    const rows = dash.mergeBlockers.filter((b) => b.kind === "required-review");
+    expect(rows.map((b) => [b.satisfied, b.description])).toEqual([
+      [true, "Approved by @alice (1 required)"],
+      [false, "GitHub still reports review required"],
+    ]);
+  });
+
+  test("names a code-owner team whose request vanished without an approval", async () => {
+    const event = (type: string, slug: string) => ({
+      __typename: type,
+      requestedReviewer: { combinedSlug: slug },
+    });
+    const { queries, fetch } = recordingFetch([
+      {
+        data: {
+          repository: {
+            pullRequest: prNode({
+              reviewRequests: { nodes: [] },
+              latestOpinionatedReviews: {
+                nodes: [
+                  {
+                    state: "APPROVED",
+                    author: { login: "alice" },
+                    onBehalfOf: { nodes: [{ combinedSlug: "o/core" }] },
+                  },
+                ],
+              },
+              timelineItems: {
+                nodes: [
+                  event("ReviewRequestedEvent", "o/core"),
+                  event("ReviewRequestedEvent", "O/Orders"),
+                  event("ReviewRequestedEvent", "o/gone"),
+                  event("ReviewRequestRemovedEvent", "o/gone"),
+                ],
+              },
+            }),
+          },
+        },
+      },
+      {
+        data: {
+          t0: { team: { members: { nodes: [{ login: "alice" }] } } },
+          t1: { team: { members: { nodes: [{ login: "bob" }] } } },
+        },
+      },
+    ]);
+    const client = new GithubClient({ tokenOverride: "t", fetch });
+    const dash = await client.getDashboardByNumber("o", "r", 7);
+    expect(queries[0]).toContain("timelineItems");
+    const rows = dash.mergeBlockers.filter((b) => b.kind === "required-review");
+    expect(rows.map((b) => [b.satisfied, b.description])).toEqual([
+      [true, "Approved by @alice (1 required)"],
+      [false, "Needs approval from o/orders — one of @bob"],
+    ]);
   });
 });
 

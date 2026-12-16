@@ -110,6 +110,28 @@ describe("GithubClient throttling", () => {
   });
 });
 
+describe("GithubClient rate budget", () => {
+  test("keeps the GraphQL budget the latest response reported", async () => {
+    const headers = {
+      "x-ratelimit-resource": "graphql",
+      "x-ratelimit-limit": "5000",
+      "x-ratelimit-remaining": "3988",
+      "x-ratelimit-reset": "1797446193",
+    };
+    const { fetch } = fakeFetch([json(200, OK_SEARCH, headers)]);
+    const client = new GithubClient({ tokenOverride: "t", fetch });
+    expect(client.graphqlBudget).toBeNull();
+
+    await client.listMyOpenPrs();
+
+    expect(client.graphqlBudget).toEqual({
+      limit: 5000,
+      remaining: 3988,
+      resetAt: 1797446193000,
+    });
+  });
+});
+
 function prNode(over: Record<string, unknown> = {}) {
   return {
     id: "PR_1",

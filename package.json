@@ -24,7 +24,7 @@
     "lint:fix": "oxlint --fix"
   },
   "dependencies": {
-    "@andycmaj/opentui-app": "0.3.0",
+    "@andycmaj/opentui-app": "0.10.1",
     "@opentui/core": "0.5.12",
     "@opentui/solid": "0.5.12",
     "citty": "^0.2.2",
@@ -42,5 +42,12 @@
     "oxlint": "1.85.0",
     "oxlint-tsgolint": "7.0.2003",
     "typescript": "5.9.3"
+  },
+  "overrides": {
+    "@babel/core": "^7.29.6",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8",
+    "seroval": "~1.6.12",
+    "seroval-plugins": "~1.6.8"
   }
 }

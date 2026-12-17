@@ -78,9 +78,9 @@ layer, so keys only ever reach one handler.
 - Polling: `github/poll-interval.ts` `PollPacer` picks each wait from the PR
   state, unchanged polls (idle backoff) and the GraphQL budget the response
   headers report (`client.graphqlBudget`). Process lifetime: `src/lifecycle/`.
-  OpenTUI catches SIGHUP/SIGTERM and destroys the renderer without exiting,
-  so `index.tsx` exits on renderer destroy, and `orphan-guard.ts` exits on
-  SIGHUP, stdin EOF, a dead parent or a deleted cwd. Bun's `process.ppid` is
+  OpenTUI catches SIGHUP/SIGTERM and destroys the renderer without exiting;
+  opentui-app's `runApp` exits after that destroy. `orphan-guard.ts` also
+  exits on SIGHUP, stdin EOF, a dead parent or a deleted cwd. Bun's `process.ppid` is
   fixed at startup, so the guard watches the original parent pid instead.
 - Views: left pane `components/section-tree.tsx` (Feed / Actions / Merge queue
   (only while queued) / Mergeability),

@@ -5,7 +5,7 @@
     "": {
       "name": "@andycmaj/ghdash",
       "dependencies": {
-        "@andycmaj/opentui-app": "0.3.0",
+        "@andycmaj/opentui-app": "0.10.1",
         "@opentui/core": "0.5.12",
         "@opentui/solid": "0.5.12",
         "citty": "^0.2.2",
@@ -34,7 +34,9 @@
     "seroval-plugins": "~1.6.8",
   },
   "packages": {
-    "@andycmaj/opentui-app": ["@andycmaj/opentui-app@0.3.0", "", { "dependencies": { "@opentui/keymap": "0.5.12", "marked": "^17.0.1" }, "peerDependencies": { "@opentui/core": "0.5.12", "@opentui/solid": "0.5.12", "solid-js": "1.9.12" } }, "sha512-fQUJdZveeK+5t13sVKHjc1RDSGaB44erZmanMTfMQm536SfO0Nrc3dvDAKqXSux+3PzM9aj+aWtQqM3+oVfBsA=="],
+    "@andycmaj/opentui-app": ["@andycmaj/opentui-app@0.10.1", "", { "dependencies": { "@ansi-tools/parser": "^1.1.0", "@opentui/keymap": "0.5.12", "marked": "^17.0.1" }, "peerDependencies": { "@opentui/core": "0.5.12", "@opentui/solid": "0.5.12", "solid-js": "1.9.12" } }, "sha512-K/3lKIkFoyiUODsTwkqVFY9ScRsWwcKPlrfiOkEUoj/l5Cse+PO5xtpijm1FmuwX0qMYzpwXEz8cQqAQ8nP3jQ=="],
+
+    "@ansi-tools/parser": ["@ansi-tools/parser@1.1.0", "", {}, "sha512-jPLW4AF9KkhinubLrc5yQt8aE3cbXQ7qzVCffmrCEDCe0XnRmW7/QmljKItg9G6j7/LeJ++xT5bQFgZLny7HnQ=="],
 
     "@babel/code-frame": ["@babel/code-frame@7.29.20", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.20", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-ftjFDL2cqMzvvK/x59SijatQjZM4E3T3bPdE7SyLerjEKvoVwQ6KZHGNqadPM75GWCIWNf6oH5HhF+0zP1bVIA=="],
 

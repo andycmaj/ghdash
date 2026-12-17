@@ -23,7 +23,7 @@ import { GithubClient } from "../github/client";
 import { getRepoContext } from "../github/repo-context";
 import { fixtureJobLog, loadFixture } from "../github/fixtures";
 import { actionsJobId } from "../github/status-utils";
-import { pollIntervalFor } from "../github/poll-interval";
+import { PollPacer } from "../github/poll-interval";
 import { runMerge, type MergeMode } from "../github/merge";
 import type { PRSpec } from "../github/pr-spec";
 import {
@@ -146,6 +146,10 @@ export function GithubProvider(props: ParentProps<GithubProviderProps>) {
   const refreshSignal: Signal<void, never> = createEffectionSignal();
 
   let mainTask: Task<void> | null = null;
+  const pacer = new PollPacer({
+    pollMs: props.pollMs,
+    queuedPollMs: props.queuedPollMs,
+  });
 
   // Mutable so openPr can switch which PR the poll loop fetches; the loop reads
   // it fresh each tick.
@@ -271,6 +275,7 @@ export function GithubProvider(props: ParentProps<GithubProviderProps>) {
       try {
         const dashboard = yield* call(fetchForTarget(currentTarget));
         applyDashboard(dashboard);
+        pacer.recordFetch(dashboard, client.graphqlBudget);
       } catch (err) {
         // Polling again before the quota resets would only extend the limit, so
         // hold off until then. The last good data stays on screen meanwhile.
@@ -290,13 +295,8 @@ export function GithubProvider(props: ParentProps<GithubProviderProps>) {
       }
 
       // Re-picked every tick, so the PR drops back to the normal rate as soon
-      // as a fetch shows it left the queue.
-      yield* waitNextTick(
-        pollIntervalFor(state.pr, {
-          pollMs: props.pollMs,
-          queuedPollMs: props.queuedPollMs,
-        }),
-      );
+      // as a fetch shows it left the queue or changed.
+      yield* waitNextTick(pacer.nextInterval(state.pr));
     }
   }
 
@@ -316,6 +316,7 @@ export function GithubProvider(props: ParentProps<GithubProviderProps>) {
   }
 
   function refresh() {
+    pacer.wake();
     refreshSignal.send();
   }
 

@@ -41,6 +41,7 @@ import {
   normalizeStatusContextState,
   prStatus,
 } from "./status-utils";
+import { rateBudgetFrom, type RateBudget } from "./poll-interval";
 import { oneOf } from "@/utils/guards";
 
 const MERGEABLE: readonly Mergeable[] = ["MERGEABLE", "CONFLICTING", "UNKNOWN"];
@@ -403,6 +404,7 @@ export class GithubClient {
   private readonly onThrottleChange?: (until: Date | null) => void;
   private readonly fetchImpl?: typeof fetch;
   private throttledUntilMs: number | null = null;
+  private graphqlBudgetSeen: RateBudget | null = null;
   private teamCache = new Map<
     string,
     { members: string[] | null; at: number }
@@ -420,6 +422,12 @@ export class GithubClient {
       return null;
     }
     return new Date(this.throttledUntilMs);
+  }
+
+  // The GraphQL rate limit as the latest response reported it. The budget is
+  // per user, so it also counts what gh, agents and other ghdash use.
+  get graphqlBudget(): RateBudget | null {
+    return this.graphqlBudgetSeen;
   }
 
   private async getOctokit(): Promise<Octokit> {
@@ -444,7 +452,11 @@ export class GithubClient {
           onSecondaryRateLimit: onLimit,
         },
       });
-      octokit.hook.after("request", () => this.setThrottledUntil(null));
+      octokit.hook.after("request", (response) => {
+        this.setThrottledUntil(null);
+        const budget = rateBudgetFrom(response.headers);
+        if (budget) this.graphqlBudgetSeen = budget;
+      });
       this.octokit = octokit;
     }
     return this.octokit;

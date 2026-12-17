@@ -71,6 +71,20 @@ inline comments lands on its first thread), with keys on the content pane.
   `--poll`; an `UNMERGEABLE` queue entry keeps the normal rate, and polling
   returns to it once the PR leaves the queue. `r` still refreshes at once.
 
+### Polling and the rate limit
+
+The poll interval is a minimum. ghdash waits longer in two cases:
+
+- The dashboard did not change for 4 polls. Each further unchanged poll
+  doubles the wait, up to 2 minutes. A change or `r` restores the full rate.
+- The GraphQL budget runs low. The budget is per user, so `gh`, agents and
+  other ghdash windows share it. ghdash spreads what is left above a 25%
+  reserve evenly until the hourly reset. If only the reserve is left, ghdash
+  waits for the reset.
+
+ghdash exits when nobody can see it any more: on SIGHUP, when stdin closes,
+when its parent process exits, and when its working directory is deleted.
+
 ## Compiling a binary
 
 Compile a standalone binary for the current platform:

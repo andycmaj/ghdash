@@ -75,6 +75,13 @@ layer, so keys only ever reach one handler.
   collapsed and left out of the verdict. `statusCheckRollup.state` is kept as
   `checksRollup`; a disagreement shows as a notice, and wins the merge
   blocker unless superseded runs explain it.
+- Polling: `github/poll-interval.ts` `PollPacer` picks each wait from the PR
+  state, unchanged polls (idle backoff) and the GraphQL budget the response
+  headers report (`client.graphqlBudget`). Process lifetime: `src/lifecycle/`.
+  OpenTUI catches SIGHUP/SIGTERM and destroys the renderer without exiting;
+  opentui-app's `runApp` exits after that destroy. `orphan-guard.ts` also
+  exits on SIGHUP, stdin EOF, a dead parent or a deleted cwd. Bun's `process.ppid` is
+  fixed at startup, so the guard watches the original parent pid instead.
 - Views: left pane `components/section-tree.tsx` (Feed / Actions / Merge queue
   (only while queued) / Mergeability),
   right pane `components/section-view.tsx` (the selected section's content).
